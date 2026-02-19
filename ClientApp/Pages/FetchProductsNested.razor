@@ -1,5 +1,5 @@
 @page "/fetchproducts-nested"
-@inject HttpClient Http
+@inject ProductApiClient ProductApi
 
 <h3>Product List (Nested)</h3>
 
@@ -22,10 +22,7 @@
 </ul>
 
 @code {
-    private const string ProductsEndpoint = "http://localhost:5152/api/products-nested";
-    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
-
-    private Product[]? products;
+    private ProductWithCategory[]? products;
     private string? errorMessage;
 
     protected override Task OnInitializedAsync()
@@ -35,43 +32,8 @@
 
     private async Task LoadProductsAsync()
     {
-        errorMessage = null;
-        try
-        {
-            using var cts = new CancellationTokenSource(RequestTimeout);
-            products = await Http.GetFromJsonAsync<Product[]>(ProductsEndpoint, cts.Token);
-
-            if (products is null)
-            {
-                errorMessage = "No product data was returned.";
-            }
-        }
-        catch (TaskCanceledException)
-        {
-            errorMessage = "Request timed out while loading products.";
-        }
-        catch (HttpRequestException)
-        {
-            errorMessage = "Failed to load products from the server.";
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            errorMessage = "Received invalid product data from the server.";
-        }
-    }
-
-    public sealed class Product
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public double Price { get; set; }
-        public int Stock { get; set; }
-        public Category Category { get; set; } = new();
-    }
-
-    public sealed class Category
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
+        var result = await ProductApi.GetProductsNestedAsync();
+        products = result.Data;
+        errorMessage = result.ErrorMessage;
     }
 }
