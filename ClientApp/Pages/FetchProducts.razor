@@ -1,0 +1,70 @@
+@page "/fetchproducts"
+@inject HttpClient Http
+
+<h3>Product List</h3>
+
+<ul>
+   @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <li>@errorMessage</li>
+    }
+    else if (products != null)
+    {
+        foreach (var product in products)
+        {
+            <li>@product.Name - $@product.Price</li>
+        }
+    }
+    else
+    {
+        <li>Loading...</li>
+    }
+</ul>
+
+@code {
+    private const string ProductsEndpoint = "http://localhost:5152/api/products";
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+
+    private Product[]? products;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            using var cts = new CancellationTokenSource(RequestTimeout);
+            products = await Http.GetFromJsonAsync<Product[]>(ProductsEndpoint, cts.Token);
+
+            if (products is null)
+            {
+                errorMessage = "No product data was returned.";
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Request timed out while loading products.";
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Failed to load products from the server.";
+        }
+        catch (System.Text.Json.JsonException)
+        {// automatically handle malformed JSON responses
+            errorMessage = "Received invalid product data from the server.";
+        }
+    }
+
+    public sealed class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public double Price { get; set; }
+        public int Stock { get; set; }
+    }
+}

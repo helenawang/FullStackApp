@@ -1,0 +1,48 @@
+# Build outputs
+**/bin/
+**/obj/
+
+# User-specific files
+**/*.user
+**/*.rsuser
+**/*.suo
+**/*.userosscache
+**/*.sln.docstates
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+
+# Logs
+**/*.log
+
+# Test results
+**/TestResults/
+
+# NuGet
+**/packages/
+
+# Publish outputs
+**/publish/
+
+# Coverage
+**/coverage/
+**/*.coverage
+**/*.coveragexml
+
+# Node/Client build artifacts (if any)
+**/node_modules/
+**/dist/
+**/build/
+
+# Dotnet tooling
+**/project.lock.json
+**/project.fragment.lock.json
+
+# Rider/Resharper
+**/_ReSharper*/
+**/*.DotSettings.user
