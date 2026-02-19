@@ -17,6 +17,21 @@ app.UseCors();
 
 const string ProductsCacheKey = "products";
 const string ProductsNestedCacheKey = "products-nested";
+const double LaptopPrice = 1200.50;
+const double HeadphonesPrice = 50.00;
+
+var baseProducts = new[]
+{
+    new Product(1, "Laptop", LaptopPrice, 25),
+    new Product(2, "Headphones", HeadphonesPrice, 100)
+};
+
+var nestedProducts = new[]
+{
+    new ProductWithCategory(1, "Laptop", LaptopPrice, 25, new Category(101, "Electronics")),
+    new ProductWithCategory(2, "Headphones", HeadphonesPrice, 100, new Category(102, "Accessories"))
+};
+
 static MemoryCacheEntryOptions CreateCacheOptions()
 {
     return new MemoryCacheEntryOptions
@@ -25,44 +40,27 @@ static MemoryCacheEntryOptions CreateCacheOptions()
     };
 }
 
-app.MapGet("/api/products", (IMemoryCache cache) =>
+static T GetOrCreateCached<T>(IMemoryCache cache, string key, Func<T> factory)
 {
-    return cache.GetOrCreate(ProductsCacheKey, entry =>
+    return cache.GetOrCreate(key, entry =>
     {
         entry.SetOptions(CreateCacheOptions());
-        return new[]
-        {
-            new { Id = 1, Name = "Laptop", Price = 1200.50, Stock = 25 },
-            new { Id = 2, Name = "Headphones", Price = 50.00, Stock = 100 }
-        };
-    });
+        return factory();
+    })!;
+}
+
+app.MapGet("/api/products", (IMemoryCache cache) =>
+{
+    return GetOrCreateCached(cache, ProductsCacheKey, () => baseProducts);
 });
 
 app.MapGet("/api/products-nested", (IMemoryCache cache) =>
 {
-    return cache.GetOrCreate(ProductsNestedCacheKey, entry =>
-    {
-        entry.SetOptions(CreateCacheOptions());
-        return new[]
-        {
-            new
-            {
-                Id = 1,
-                Name = "Laptop",
-                Price = 1200.50,
-                Stock = 25,
-                Category = new { Id = 101, Name = "Electronics" }
-            },
-            new
-            {
-                Id = 2,
-                Name = "Headphones",
-                Price = 50.00,
-                Stock = 100,
-                Category = new { Id = 102, Name = "Accessories" }
-            }
-        };
-    });
+    return GetOrCreateCached(cache, ProductsNestedCacheKey, () => nestedProducts);
 });
 
 app.Run();
+
+internal sealed record Product(int Id, string Name, double Price, int Stock);
+internal sealed record Category(int Id, string Name);
+internal sealed record ProductWithCategory(int Id, string Name, double Price, int Stock, Category Category);

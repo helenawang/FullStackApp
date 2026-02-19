@@ -21,31 +21,28 @@ public sealed class ProductApiClient
 
     public async Task<ApiResult<Product[]>> GetProductsAsync(bool forceRefresh = false)
     {
-        if (forceRefresh || productsTask is null)
-        {
-            productsTask = FetchAsync<Product[]>(ProductsEndpoint);
-        }
-
-        var result = await productsTask;
-        if (!result.IsSuccess)
-        {
-            productsTask = null;
-        }
-
-        return result;
+        return await GetCachedAsync(ProductsEndpoint, ref productsTask, forceRefresh);
     }
 
     public async Task<ApiResult<ProductWithCategory[]>> GetProductsNestedAsync(bool forceRefresh = false)
     {
-        if (forceRefresh || productsNestedTask is null)
+        return await GetCachedAsync(ProductsNestedEndpoint, ref productsNestedTask, forceRefresh);
+    }
+
+    private async Task<ApiResult<T>> GetCachedAsync<T>(
+        string endpoint,
+        ref Task<ApiResult<T>>? cachedTask,
+        bool forceRefresh)
+    {
+        if (forceRefresh || cachedTask is null)
         {
-            productsNestedTask = FetchAsync<ProductWithCategory[]>(ProductsNestedEndpoint);
+            cachedTask = FetchAsync<T>(endpoint);
         }
 
-        var result = await productsNestedTask;
+        var result = await cachedTask;
         if (!result.IsSuccess)
         {
-            productsNestedTask = null;
+            cachedTask = null;
         }
 
         return result;
